@@ -114,3 +114,10 @@ test("shares for jobs this server never sent, or from a worker that never logged
   assert.match(view.text(), /rig-rental service still sending work from another pool/);
   assert.match(view.text(), /under a worker name it had not logged in with/);
 });
+
+test("a miner that kept the login reply's key is told why its shares did not count and what to do", async () => {
+  fakeApi({ "/api/v1/problems": { problems: [problem({ reason: "login_key", address: `xel:${"c".repeat(59)}` })] } });
+  const view = await render(h(ProblemsCard, { network: "mainnet" }));
+  assert.match(view.text(), /mined with the public key from its login reply instead of the one for xel:c+…c+/);
+  assert.match(view.text(), /when the mining program reconnects it gets the right key at login/);
+});

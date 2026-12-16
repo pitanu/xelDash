@@ -43,6 +43,8 @@ export function explainProblem(p, network) {
       return { what: `${from} sent shares${address ? ` for ${address}` : ""} for jobs this server never gave it.`, fix: "Usually a proxy or rig-rental service still sending work from another pool, or a mining program that kept old jobs after reconnecting. Point the rental or proxy at this server only, or restart the mining program." };
     case "unknown_worker":
       return { what: `${from} sent shares${address ? ` for ${address}` : ""} under a worker name it had not logged in with.`, fix: "Some proxies and rental services change the worker name after logging in. Use the same worker name to log in and to send shares, or set the proxy to pass it through unchanged." };
+    case "login_key":
+      return { what: `${from} mined with the public key from its login reply instead of the one for ${address || "its address"}, so its shares were for the wrong key and were not counted.`, fix: "xelDash closed the connection; when the mining program reconnects it gets the right key at login. If it keeps happening, mine to this server's default address, or ask the program's author to use the key from mining.set_extranonce." };
     case "bad_submit":
       return { what: `${from} sent shares in a form xelDash could not read.`, fix: "Check the mining program is set up for XELIS (algorithm xelishashv3). A proxy in between may be changing the shares." };
     case "second_address":

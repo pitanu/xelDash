@@ -533,3 +533,55 @@ test("each invalid submission says its kind, and the kinds the dashboard does no
   ], "a share below the difficulty is a rejected share, shown with the worker, not a problem");
   h.session.close();
 });
+
+test("the login reply carries the best-known public key, not zeros, and the key authorized with is remembered", async () => {
+  /** @type {[string, string][]} */
+  const remembered = [];
+  const h = harness({ loginKey: (/** @type {string} */ agent) => (agent === "rig/1.0" ? "cd".repeat(32) : null),
+    onLoginKey: (/** @type {string} */ agent, /** @type {string} */ key) => remembered.push([agent, key]) });
+  await subscribe(h);
+  assert.equal(h.reply(1).result[3], "cd".repeat(32));
+  await authorize(h);
+  assert.deepEqual(remembered, [["rig/1.0", PUBLIC_KEY]]);
+  const plain = harness();
+  await subscribe(plain);
+  assert.equal(plain.reply(1).result[3], "00".repeat(32), "nothing known: zeros, as before");
+  h.session.close();
+  plain.session.close();
+});
+
+test("a miner that kept the login reply's key: its shares are never credited, it is told why, and it is made to reconnect", async () => {
+  /** @type {string[]} */
+  const checked = [];
+  let destroyed = 0;
+  const h = harness({ passesWithKey: async (/** @type {any} */ job, /** @type {string} */ nonce, /** @type {string} */ key) => { checked.push(key); return true; } });
+  h.session.socket.destroy = () => { destroyed += 1; };
+  await login(h);
+  const job = [...h.session.jobs.values()][0];
+  h.state.shareResult = { error: { code: STRATUM_ERRORS.LOW_DIFFICULTY, message: "Share difficulty is below the assigned target" } };
+  await submit(h, ["rig1", job.jobId, NONCE]);
+  assert.equal(h.reply(50).error.code, STRATUM_ERRORS.LOW_DIFFICULTY, "still rejected: the work was for the wrong key");
+  assert.deepEqual(checked, ["00".repeat(32)], "checked against the key the login reply carried");
+  assert.deepEqual(h.events.problems.at(-1), { reason: "login_key", address: ADDRESS, worker: "rig1" });
+  assert.equal(destroyed, 1);
+  h.session.close();
+});
+
+test("an ordinary low share is checked against the login key at most three times per connection, and a matching key not at all", async () => {
+  let checks = 0;
+  const h = harness({ passesWithKey: async () => { checks += 1; return false; } });
+  await login(h);
+  const job = [...h.session.jobs.values()][0];
+  h.state.shareResult = { error: { code: STRATUM_ERRORS.LOW_DIFFICULTY, message: "Low" } };
+  for (let i = 0; i < 6; i++) await submit(h, ["rig1", job.jobId, `${i}123456789abcdef`]);
+  assert.equal(checks, 3);
+  assert.equal(h.events.problems.filter((p) => p.reason === "login_key").length, 0);
+  const same = harness({ loginKey: () => PUBLIC_KEY, passesWithKey: async () => { checks += 1; return true; } });
+  await login(same);
+  const sameJob = [...same.session.jobs.values()][0];
+  same.state.shareResult = { error: { code: STRATUM_ERRORS.LOW_DIFFICULTY, message: "Low" } };
+  await submit(same, ["rig1", sameJob.jobId, NONCE]);
+  assert.equal(checks, 3, "the login reply had the right key: nothing to check");
+  h.session.close();
+  same.session.close();
+});

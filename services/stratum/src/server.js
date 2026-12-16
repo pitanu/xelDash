@@ -20,6 +20,8 @@ import { MiningJobProvider } from "./job-provider.js";
 import { NodeBudget, burstFor } from "./node-budget.js";
 import { NodePool, rpcUrlsFromEnv } from "./node-pool.js";
 import { LineFramer } from "./line-framer.js";
+import { LoginKeys } from "./login-keys.js";
+import { hashMinerWorkAsync } from "@xeldash/xelis-hash";
 import { ConnectionPlaces, idleConnections } from "./idle-connections.js";
 import { RefusalLog } from "./refusal-log.js";
 import { StratumSession } from "./session.js";
@@ -194,6 +196,32 @@ const authorizeAddress = createWorkerAuthorizer({ daemon: nodes, store, budget: 
   maxAddressesPerIp: () => addressesPerIpSetting ?? (isPublic() ? 32 : 0),
   maxWorkersPerIp: () => newWorkersPerIpSetting ?? (isPublic() ? 1000 : 0) });
 const jobProvider = new MiningJobProvider({ nodes, beforeNodeCall: () => nodeBudget.take() });
+// The public key a login reply carries before the miner has said its address (login-keys.js): the one this miner last authorized
+// with, or the default address's, looked up from the node once and again when the address changes.
+const loginKeys = new LoginKeys();
+const defaultKey = { address: "", key: /** @type {string | null} */ (null), pending: false };
+function defaultLoginKey() {
+  const address = isPublic() ? "" : defaultAddress.get();
+  if (!address) return null;
+  if (defaultKey.address === address) return defaultKey.key;
+  if (!defaultKey.pending) {
+    defaultKey.pending = true;
+    nodes.getMiningIdentity(address)
+      .then((identity) => { defaultKey.address = address; defaultKey.key = identity?.publicKey?.toLowerCase() ?? null; })
+      .catch(() => {})
+      .finally(() => { defaultKey.pending = false; });
+  }
+  return null;
+}
+setInterval(defaultLoginKey, 60_000).unref();
+const MAX_U256 = (1n << 256n) - 1n;
+/** Whether a share meets its difficulty when hashed for another public key. @param {import("./job-provider.js").MiningJob} job @param {string} nonce @param {string} publicKey */
+async function passesWithKey(job, nonce, publicKey) {
+  const work = job.buildMinerWork(nonce);
+  Buffer.from(publicKey, "hex").copy(work, 80);
+  const hash = BigInt(`0x${(await hashMinerWorkAsync(work)).toString("hex")}`);
+  return hash <= MAX_U256 / BigInt(job.shareDifficulty);
+}
 // A block one of our rigs found is the new tip as soon as the node accepts it: new work for every rig right away (the node's
 // new_block event for it follows, and is announced only once).
 // Best share: how close each accepted share came to a block, kept per worker and minute. On unless XELDASH_BEST_SHARE=off.
@@ -405,6 +433,9 @@ function newSession(socket, ip, onAuthorized = () => {}) {
     jobRefreshIntervalMs,
     vardiff,
     defaultAddress: isPublic() ? "" : defaultAddress.get(),
+    loginKey: (agent) => loginKeys.keyFor(ip, agent, defaultLoginKey()),
+    onLoginKey: (agent, publicKey) => loginKeys.remember(ip, agent, publicKey),
+    passesWithKey,
     requireAddress: isPublic(),
     difficultyAsFloor: isPublic(),
     allowShare: () => {
@@ -546,6 +577,7 @@ function handleActiveChange(active, previous) {
   for (const session of sessions.values()) void session.refreshJob(true);
 }
 await nodes.start();
+defaultLoginKey();
 // The official public node, when switched on from the dashboard: mined through only while
 // none of our own nodes can issue work.
 const fallbackWatch = watchFallbackConfig({
