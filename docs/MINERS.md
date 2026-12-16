@@ -44,6 +44,7 @@ retargeting; a good value gives one share every few seconds.
 | Miner | Protocol | Status |
 |-------|----------|--------|
 | Rigel 1.23.0 | Stratum | Tested on mainnet with a GPU; also reported working by a community tester |
+| hooXpu 2.0.3 | Stratum | Tested on mainnet with a GPU (RTX 3060 Ti, in Docker on Windows): 12 shares accepted, none rejected. Needs xelDash 0.9.2 or newer; see below |
 | `xelis_miner` 1.21.3 | Getwork | Tested on devnet |
 | xelDash test miner (a development tool, not for mining) | Stratum, TLS | Tested on devnet |
 | SRBMiner-MULTI | Stratum | **Reported working** by a community tester on Linux; on the maintainer's Windows tries (3.0.6, 3.7.1) no shares were seen; see below |
@@ -64,6 +65,24 @@ cause is not known: it may be something in SRBMiner, or something xelDash sends 
 that SRBMiner logs in with `solo:` before the address and, when it reconnects, sends a session id where the specification has the
 algorithm list; xelDash accepts both since this version (before it, SRBMiner could not even log in). It also takes a 1.5% fee. Use
 `--algorithm xelishashv3 --pool HOST:3333 --wallet YOUR_ADDRESS --worker rig1 --password x`, and please report what you see.
+
+**hooXpu.** Foztor's miner ([hooxpu.foztor.net](https://hooxpu.foztor.net/)) mines XELIS on NVIDIA GPUs from Pascal on and on
+x64 processors with AVX2, alone or dual-mined with another coin. It runs on Linux, HiveOS, or Windows through WSL2 (there is no
+Windows program). **It needs xelDash 0.9.2 or newer**: it takes the miner's public key from the login reply rather than from the
+message that follows the login, and before 0.9.2 that reply held zeros, so every share was rejected as below the difficulty. Mine
+XELIS on the GPU alone with:
+
+```
+./hooXpu --xel --disable-cpu -o stratum+tcp://HOST:3333 -u YOUR_ADDRESS.rig1 -p x
+```
+
+Or use its `mine_xel_gpu.sh` after editing `wallets.conf`: set `XEL_WALLET` to your address, `XEL_URL1` to this server,
+`WORKER` to the rig's name, and `XEL_URL2` to an empty value. As shipped, `wallets.conf` holds the author's own wallets and a
+public pool as the second XELIS pool. On each start it fetches a key for its GPU code from the author's server over HTTPS, so it
+needs the internet and the usual certificates (in a bare Docker container, install `ca-certificates`); without them it stops with
+"XelisV3 initialization or self-test failed". Its fee for XELIS on a GPU is 1.0%. In the test it hashed about 7 kH/s on an RTX 3060
+Ti, as Rigel does on the same card. In Docker Desktop on the same Windows computer as xelDash, the server is `host.docker.internal`
+and the port is the one xelDash publishes.
 
 **Other miners.** BzMiner and OneZeroMiner list XELIS (`xelishashv3`) in their own documentation, and their example
 settings are below, adapted to xelDash. OneZeroMiner has since been reported working by a community tester; BzMiner has **not** been

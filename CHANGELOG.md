@@ -7,6 +7,11 @@ breaking changes; they are marked **Breaking**.
 
 ## [Unreleased]
 
+### Docs
+
+- Connecting miners lists hooXpu 2.0.3, tested on mainnet with a GPU, with its settings and what it needs (xelDash 0.9.2 or newer,
+  and the internet at each start for its GPU code's key).
+
 ### Mining
 
 - A ban says why: "62 invalid of 80 submissions in 300s: 50 for jobs the connection was never sent, 12 below the share difficulty",
