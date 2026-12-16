@@ -7,6 +7,11 @@ breaking changes; they are marked **Breaking**.
 
 ## [Unreleased]
 
+### Docs
+
+- Connecting miners lists hooXpu 2.0.3, tested on mainnet with a GPU, with its settings and what it needs (xelDash 0.9.2 or newer,
+  and the internet at each start for its GPU code's key).
+
 ### Mining
 
 - Miners that take the public key from the login reply (hooXpu 2.0.3) work: every share they sent was rejected, because the reply
