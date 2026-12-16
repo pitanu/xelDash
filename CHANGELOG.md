@@ -7,10 +7,10 @@ breaking changes; they are marked **Breaking**.
 
 ## [Unreleased]
 
-### Docs
+## [0.9.2] - 2026-12-17
 
-- Connecting miners lists hooXpu 2.0.3, tested on mainnet with a GPU, with its settings and what it needs (xelDash 0.9.2 or newer,
-  and the internet at each start for its GPU code's key).
+Foztor's hooXpu miner works with xelDash (before, every share it sent was rejected), a ban says why, and more connection
+problems are explained. No setting changed and no database migration, so going back to 0.9.1 still works.
 
 ### Mining
 
@@ -23,6 +23,11 @@ breaking changes; they are marked **Breaking**.
 - Connection problems now include shares for jobs the server never sent (usually a proxy or rig-rental service still sending
   another pool's work), shares from a worker name that never logged in (a proxy changing the name), and malformed shares, each with
   what to try. Shares below the difficulty and duplicates stay rejected shares on the worker's page, as before.
+
+### Docs
+
+- Connecting miners lists hooXpu 2.0.3, tested on mainnet with a GPU, with its settings and what it needs (xelDash 0.9.2 or newer,
+  and the internet at each start for its GPU code's key).
 
 ## [0.9.1] - 2026-11-25
 
