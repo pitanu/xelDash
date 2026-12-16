@@ -47,7 +47,9 @@ export function requestedDifficulty(password) {
 }
 // Timestamp slack for getwork submissions: miners bump the work timestamp while hashing.
 const MAX_FUTURE_TIMESTAMP_MS = 30_000;
-/** A TCP socket, or the getwork WebSocket adapter. @typedef {{ remoteAddress?: string, destroyed: boolean, write: (data: string) => unknown }} StratumSocket */
+/** A TCP socket, or the getwork WebSocket adapter. @typedef {{ remoteAddress?: string, destroyed: boolean, write: (data: string) => unknown, destroy?: () => unknown }} StratumSocket */
+/** Rejected shares per connection checked against the key sent at login (each check is one more hash). */
+const LOGIN_KEY_CHECKS = 3;
 /** @typedef {import("./protocol.js").StratumRequest} StratumRequest */
 /** @typedef {{ minerId: string | bigint | null, workerId: string | bigint | null, address: string, publicKey: string, provisional?: boolean }} MiningIdentity */
 /** @typedef {{ error?: { code: number, message: string, data?: unknown }, accepted?: boolean, block?: { hash: string, accepted: boolean, error: string | null } | null, stale?: boolean }} ShareResult */
@@ -72,9 +74,12 @@ export class StratumSession {
    *   requireAddress?: boolean,
    *   difficultyAsFloor?: boolean,
    *   allowShare?: () => boolean,
+   *   loginKey?: (agent: string) => string | null,
+   *   onLoginKey?: (agent: string, publicKey: string) => void,
+   *   passesWithKey?: ((job: MiningJob, nonce: string, publicKey: string) => Promise<boolean>) | null,
    *   logger?: Pick<Console, "warn"> }} options
    */
-  constructor({ socket, authorizeAddress, createJob = null, submitShare = null, onHashrate = () => {}, onAuthorized = () => {}, onSubmission = () => {}, onProblem = () => {}, onStale = () => {}, staleGraceMs = DEFAULT_STALE_GRACE_MS, canMine = () => null, jobRefreshIntervalMs = 5000, vardiff = DEFAULT_VARDIFF, defaultAddress = "", requireAddress = false, difficultyAsFloor = false, allowShare = () => true, logger = console }) {
+  constructor({ socket, authorizeAddress, createJob = null, submitShare = null, onHashrate = () => {}, onAuthorized = () => {}, onSubmission = () => {}, onProblem = () => {}, onStale = () => {}, staleGraceMs = DEFAULT_STALE_GRACE_MS, canMine = () => null, jobRefreshIntervalMs = 5000, vardiff = DEFAULT_VARDIFF, defaultAddress = "", requireAddress = false, difficultyAsFloor = false, allowShare = () => true, loginKey = () => null, onLoginKey = () => {}, passesWithKey = null, logger = console }) {
     this.socket = socket;
     this.authorizeAddress = authorizeAddress;
     this.createJob = createJob;
@@ -101,6 +106,14 @@ export class StratumSession {
     this.difficultyAsFloor = difficultyAsFloor;
     // Public mode: false when this IP address has sent more shares than the server checks for one address (answered, not checked).
     this.allowShare = allowShare;
+    // The public key to send at login, before the address is known (login-keys.js), and where to remember the one authorized.
+    this.loginKey = loginKey;
+    this.onLoginKey = onLoginKey;
+    // Whether a share passes with another public key: for a miner that kept the key from the login reply (see checkLoginKey).
+    this.passesWithKey = passesWithKey;
+    /** The key the login reply carried. @type {string | null} */
+    this.loginReplyKey = null;
+    this.loginKeyChecks = 0;
     /** @type {Set<string>} */
     this.issuedJobs = new Set();
     /**
@@ -199,7 +212,9 @@ export class StratumSession {
     this.algorithm = algorithm;
     this.subscribed = true;
     this.agent = agent.slice(0, 128);
-    this.send(response(request.id, [randomUUID(), this.extranonce, 32, this.publicKey]));
+    // Before authorization the key is not known: send the best guess rather than zeros (login-keys.js).
+    this.loginReplyKey = this.miningAddress === null ? (this.loginKey(this.agent) ?? this.publicKey) : this.publicKey;
+    this.send(response(request.id, [randomUUID(), this.extranonce, 32, this.loginReplyKey]));
   }
 
   /** @param {StratumRequest} request */
@@ -367,6 +382,7 @@ export class StratumSession {
     this.miningAddress = miningAddress;
     this.miningIdentity = identity;
     this.publicKey = identity.publicKey.toLowerCase();
+    this.onLoginKey(this.agent, this.publicKey);
     this.authorizedWorkers.set(workerName, identity);
     for (const name of loginNames) this.workerAliases.set(name, workerName);
     this.trackJob(job, true);
@@ -625,6 +641,25 @@ export class StratumSession {
       this.send(response(request.id, result.accepted === true));
     }
     this.afterShare(result, job);
+    if (result.error?.code === STRATUM_ERRORS.LOW_DIFFICULTY) await this.checkLoginKey(workerName, job, nonce.toLowerCase());
+  }
+
+  /**
+   * A share below the difficulty may be good work for the key the login reply carried: the miner kept that key and ignored the one
+   * mining.set_extranonce gave it after authorization. Such work is for the wrong key, so it is never credited. The miner is told so
+   * on the dashboard, and the connection is closed: its next login reply carries the key it authorized with (login-keys.js). Only
+   * the first few rejected shares of a connection are checked, so bad shares cannot make the server hash twice as much.
+   * @param {string} workerName @param {MiningJob} job @param {string} nonce
+   */
+  async checkLoginKey(workerName, job, nonce) {
+    const key = this.loginReplyKey;
+    if (!this.passesWithKey || key === null || key === job.publicKey.toString("hex") || this.loginKeyChecks >= LOGIN_KEY_CHECKS) return;
+    this.loginKeyChecks += 1;
+    if (!(await this.passesWithKey(job, nonce, key))) return;
+    this.loginKeyChecks = LOGIN_KEY_CHECKS;
+    this.onProblem({ reason: "login_key", ...(this.miningAddress ? { address: this.miningAddress } : {}), worker: workerName });
+    this.logger.warn?.("Closing a connection whose miner keeps the public key from the login reply; it gets the right one when it reconnects", { worker: workerName });
+    this.socket.destroy?.();
   }
 
   /**

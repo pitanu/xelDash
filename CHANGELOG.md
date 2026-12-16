@@ -9,6 +9,9 @@ breaking changes; they are marked **Breaking**.
 
 ### Mining
 
+- Miners that take the public key from the login reply (hooXpu 2.0.3) work: every share they sent was rejected, because the reply
+  carried zeros until the address was known. It now carries the key the same miner last logged in with, or the default address's;
+  a miner still mining for the wrong key is shown why on Connection problems and made to reconnect, and such shares never count.
 - A ban says why: "62 invalid of 80 submissions in 300s: 50 for jobs the connection was never sent, 12 below the share difficulty",
   on the Health page and in the event. Before, it gave only the counts, and most kinds of invalid submission appeared nowhere else,
   so a rented rig banned after "12 rejected shares" looked unexplained.
