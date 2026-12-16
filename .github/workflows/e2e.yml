@@ -44,3 +44,5 @@ jobs:
       - run: npm run e2e:upgrade
         env:
           XELDASH_UPGRADE_FROM: ${{ matrix.from != 'the last release' && matrix.from || '' }}
+          # Only to look up the newest release: logged in, GitHub allows far more API requests than a shared runner gets anonymously.
+          GITHUB_TOKEN: ${{ github.token }}
