@@ -7,6 +7,10 @@ breaking changes; they are marked **Breaking**.
 
 ## [Unreleased]
 
+### Docs
+
+- Connecting miners: hooXpu 2.1.1 is tested and works with any xelDash version (2.0.3 needs 0.9.2 or newer).
+
 ## [0.9.2] - 2026-12-17
 
 Foztor's hooXpu miner works with xelDash (before, every share it sent was rejected), a ban says why, and more connection
