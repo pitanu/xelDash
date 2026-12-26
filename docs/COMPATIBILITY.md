@@ -27,7 +27,7 @@ Until 1.0.0 is released, this page describes the plan; 0.x releases may still ch
 ## Launcher commands
 
 `install` (with `--address`, `--lan`, `--network`, `--yes`, `--no-start`, `--set KEY=VALUE`), `start`, `stop`, `restart`, `status`,
-`logs`, `open`, `token`, `update`, `backup`, `restore FILE`, `lan on|off|status`, `frontdoor setup|join|status|off`, and on Linux
+`logs`, `open`, `token`, `update`, `backup`, `restore FILE`, `lan on|off|status`, `miner on|off|status|logs`, `frontdoor setup|join|status|off`, and on Linux
 `cluster setup|join|status|off`. They keep their names and options in `xeldash.cmd`, `xeldash.ps1` and `xeldash.sh`.
 
 ## The API (`/api/v1`)

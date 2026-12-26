@@ -628,6 +628,38 @@ services:
     networks:
       - metrics
 
+  # Optional CPU miner on this computer (profile `miner`, docs/MINERS.md#mine-on-this-computer): Foztor's hooXpu, downloaded by
+  # docker/miner/start.sh. Closed source, so it gets nothing but its own volume, Stratum and the internet.
+  miner:
+    logging: *logging
+    security_opt: *no-new-privileges
+    # Root, and the owner of its data volume; no capabilities beyond that.
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    image: buildpack-deps:trixie-curl
+    profiles: ["miner"]
+    restart: unless-stopped
+    init: true
+    command: ["sh", "/start.sh"]
+    # Everything else in Docker gets the processor first.
+    cpu_shares: 128
+    environment:
+      HOME: /miner
+      # A new version needs its archive's checksum with it (GitHub shows it on the release page).
+      HOOXPU_VERSION: "2.3.9"
+      HOOXPU_SHA256: da0da8ecdd9a1a761f2fa2a8f0c04ec14d544c88205ca2f111d624308a351026
+      MINER_ADDRESS: ${XELDASH_MINER_ADDRESS:-${XELIS_DEFAULT_ADDRESS:-}}
+      MINER_WORKER: ${XELDASH_MINER_WORKER:-xeldash-cpu}
+      MINER_THREADS: ${XELDASH_MINER_THREADS:-}
+    volumes:
+      - ./docker/miner/start.sh:/start.sh:ro
+      - miner-data:/miner
+    depends_on:
+      - stratum
+    networks:
+      - metrics
+
 volumes:
   xelis-data:
   xelis-data-2:
@@ -638,6 +670,8 @@ volumes:
   public-https-data:
   # The public domain's certificate, copied by public-https for Stratum TLS.
   public-tls:
+  # The optional miner's program.
+  miner-data:
 
 # Three networks, so a service can only reach what it needs:
 #   edge  the dashboard and the HTTPS proxy: they reach the API and node admin, nothing else.
@@ -650,5 +684,6 @@ networks:
   node:
   data:
     internal: true
-  # Stratum and the metrics forwarder only. Not internal: Docker publishes no port from a container on internal networks only.
+  # Stratum, the metrics forwarder and the optional miner only. Not internal: Docker publishes no port from a container on internal
+  # networks only, and the miner needs the internet.
   metrics:

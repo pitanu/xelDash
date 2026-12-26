@@ -102,7 +102,7 @@ Leave it unset if you do not need these features.
   would share it.
 - **The database is unreachable from outside.** Containers sit on four networks: `edge`
   (dashboard and proxy), `node` (daemons), `data`, which is internal (no route to the
-  host or the internet), and `metrics` (Stratum and the optional metrics forwarder only). Only the API, Stratum, node-admin, and the migration and backup jobs join `data`;
+  host or the internet), and `metrics` (Stratum, the optional metrics forwarder and the optional miner only). Only the API, Stratum, node-admin, and the migration and backup jobs join `data`;
   the web container cannot reach PostgreSQL, and PostgreSQL publishes no port.
 - **Alerts** do not let worker names trigger Discord mentions such as `@everyone`.
 - **Public mode** (`XELDASH_PUBLIC_MODE`, for a server open to the internet): the API removes every IP-address field from what

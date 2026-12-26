@@ -128,7 +128,7 @@ test("joining with a damaged, wrong or edited code is refused and writes nothing
 test("help lists the commands, and an unknown command is refused", { skip }, () => {
   const help = launcher(["help"]);
   assert.equal(help.status, 0);
-  for (const word of ["install", "update", "backup", "restore", "cluster", "frontdoor", "lan"]) assert.match(help.text, new RegExp(word));
+  for (const word of ["install", "update", "backup", "restore", "cluster", "frontdoor", "lan", "miner"]) assert.match(help.text, new RegExp(word));
   assert.notEqual(launcher(["frobnicate"]).status, 0);
 });
 

@@ -9,8 +9,12 @@ breaking changes; they are marked **Breaking**.
 
 ### Mining
 
-- Stratum tells hooXpu (2.3.9 or newer) that it is xelDash, and its version, with one `xeldash.info` notification after the first
-  login, as agreed with its author. Other miners do not get it.
+- hooXpu 2.3.9 or newer keeps a 0.25% fee instead of 1% when it solo mines XELIS through xelDash, on a processor or an NVIDIA card.
+  For that, Stratum tells it that it is xelDash, and its version, with one `xeldash.info` notification after the first login, as
+  agreed with its author, Foztor. Other miners do not get it. xelDash still takes nothing.
+- Optional CPU miner on the computer xelDash runs on: `xeldash miner on` (or `miner` in `COMPOSE_PROFILES`) runs Foztor's hooXpu in its
+  own container, pointed at this Stratum. Off by default; closed source, with a 0.25% fee to its author
+  ([Connecting miners](docs/MINERS.md#mine-on-this-computer)).
 
 ## [0.9.2] - 2026-12-17
 
