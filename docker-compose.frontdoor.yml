@@ -102,6 +102,8 @@ services:
       XELIS_RPC_URLS: http://daemon:8080/json_rpc
       STRATUM_HOST: 0.0.0.0
       STRATUM_PORT: 3333
+      # Told to miners after they log in (xeldash.info).
+      XELDASH_VERSION: ${XELDASH_VERSION:-}
       XELIS_DEFAULT_ADDRESS: ${XELIS_DEFAULT_ADDRESS:-}
       XELDASH_ALLOWED_NETWORKS: ${XELDASH_ALLOWED_NETWORKS:-private}
       # Only the front door (haproxy, on this box's private network) reaches this Stratum; it names the real miner.

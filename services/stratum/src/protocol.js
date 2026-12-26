@@ -60,6 +60,15 @@ export function notification(method, params) {
   return { jsonrpc: "2.0", id: null, method, params };
 }
 
+/**
+ * Tells a miner that this is xelDash, once per connection after its first login. hooXpu lowers its fee when it gets this and the work
+ * pays the miner's own address, which it checks itself; the label proves nothing. Agreed with its author: no "id", params an object.
+ * @param {string} version
+ */
+export function xeldashInfo(version) {
+  return { jsonrpc: "2.0", method: "xeldash.info", params: { protocol: 1, name: "xelDash", version, solo: true, pool_fee: 0 } };
+}
+
 /** @param {unknown} message */
 export function encodeMessage(message) {
   return `${JSON.stringify(message)}\n`;

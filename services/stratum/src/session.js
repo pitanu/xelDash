@@ -8,6 +8,7 @@ import {
   negotiateAlgorithm,
   parseRequest,
   response,
+  xeldashInfo,
 } from "./protocol.js";
 import { DaemonRpcError } from "./daemon-client.js";
 import { reissueJob } from "./job-provider.js";
@@ -77,9 +78,10 @@ export class StratumSession {
    *   loginKey?: (agent: string) => string | null,
    *   onLoginKey?: (agent: string, publicKey: string) => void,
    *   passesWithKey?: ((job: MiningJob, nonce: string, publicKey: string) => Promise<boolean>) | null,
+   *   version?: string | null,
    *   logger?: Pick<Console, "warn"> }} options
    */
-  constructor({ socket, authorizeAddress, createJob = null, submitShare = null, onHashrate = () => {}, onAuthorized = () => {}, onSubmission = () => {}, onProblem = () => {}, onStale = () => {}, staleGraceMs = DEFAULT_STALE_GRACE_MS, canMine = () => null, jobRefreshIntervalMs = 5000, vardiff = DEFAULT_VARDIFF, defaultAddress = "", requireAddress = false, difficultyAsFloor = false, allowShare = () => true, loginKey = () => null, onLoginKey = () => {}, passesWithKey = null, logger = console }) {
+  constructor({ socket, authorizeAddress, createJob = null, submitShare = null, onHashrate = () => {}, onAuthorized = () => {}, onSubmission = () => {}, onProblem = () => {}, onStale = () => {}, staleGraceMs = DEFAULT_STALE_GRACE_MS, canMine = () => null, jobRefreshIntervalMs = 5000, vardiff = DEFAULT_VARDIFF, defaultAddress = "", requireAddress = false, difficultyAsFloor = false, allowShare = () => true, loginKey = () => null, onLoginKey = () => {}, passesWithKey = null, version = null, logger = console }) {
     this.socket = socket;
     this.authorizeAddress = authorizeAddress;
     this.createJob = createJob;
@@ -111,6 +113,8 @@ export class StratumSession {
     this.onLoginKey = onLoginKey;
     // Whether a share passes with another public key: for a miner that kept the key from the login reply (see checkLoginKey).
     this.passesWithKey = passesWithKey;
+    // The xelDash version for the xeldash.info notification; null once it is sent (or when there is none to send).
+    this.infoVersion = version;
     /** The key the login reply carried. @type {string | null} */
     this.loginReplyKey = null;
     this.loginKeyChecks = 0;
@@ -388,6 +392,10 @@ export class StratumSession {
     this.trackJob(job, true);
     this.onAuthorized();
     this.send(response(request.id, true));
+    if (this.infoVersion !== null) {
+      this.send(xeldashInfo(this.infoVersion));
+      this.infoVersion = null;
+    }
     this.send({
       jsonrpc: "2.0",
       id: null,

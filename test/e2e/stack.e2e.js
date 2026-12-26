@@ -157,7 +157,8 @@ test("the first blocks are mined with the official miner, until Stratum's algori
 
 test("a miner through Stratum finds blocks the daemon accepts, and the dashboard shows them", { skip }, async () => {
   const before = await blockCount();
-  mine(3, { worker: "e2e-rig" });
+  const mined = mine(3, { worker: "e2e-rig" });
+  assert.match(mined, /^server xelDash \d+\.\d+\.\d+/m, "Stratum says it is xelDash, with its version");
   await waitFor("the blocks to be recorded", async () => (await blockCount()) >= before + 3);
   const miners = (await api("/api/v1/miners")).miners;
   assert.ok(miners.some((m) => m.address === ADDRESS), "the miner is listed");

@@ -12,6 +12,11 @@ Stratum requests without `"jsonrpc"` are accepted, as GPU miners such as Rigel s
 `xel/v3` work is issued. Tested with our devnet miner, Rigel 1.23.0 on mainnet, and the
 official `xelis_miner` over getwork.
 
+After a connection's first login xelDash sends one message of its own, a notification with no `id`:
+`{"jsonrpc":"2.0","method":"xeldash.info","params":{"protocol":1,"name":"xelDash","version":"0.9.2","solo":true,"pool_fee":0}}`. It
+lets a miner recognise xelDash. It is a label, not proof: anyone can send it, so a miner that acts on it must also check that the work
+pays its own address. Miners that do not know it should ignore it; getwork miners never get it.
+
 **Work and shares.** Work comes from the node (`get_block_template`, `get_miner_work`) and is shared
 (`src/job-provider.js`): rigs on one address share one template per block, and once the node is seen to give the same work to
 every address (checked again every 10 minutes and after a node switch), one template per block serves every miner. Each rig

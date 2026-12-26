@@ -37,6 +37,7 @@ async function start({ allowed = "private", proxyTrust = null, shareResult = { a
       authorizeAddress: async ({ address }) => ({ minerId: 1n, workerId: 1n, address, publicKey: "ab".repeat(32) }),
       createJob: async () => ({ ...job }),
       submitShare: async (input) => { seen.submissions.push(input); return shareResult; },
+      version: "1.2.3", // Its xeldash.info notification must not reach getwork miners: the tests below expect a job first.
       logger: quiet,
     });
   };

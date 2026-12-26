@@ -30,6 +30,7 @@ import { createShareSubmitter } from "./share-submitter.js";
 import { Metrics, collectProcessMetrics, metricsConfigFromEnv, noMetrics, startMetricsServer } from "./metrics.js";
 import { STRATUM_ERRORS } from "./protocol.js";
 import { vardiffConfigFromEnv } from "./vardiff.js";
+import { xeldashVersion } from "./version.js";
 
 const host = process.env.STRATUM_HOST ?? "0.0.0.0";
 const port = Number.parseInt(process.env.STRATUM_PORT ?? "3333", 10);
@@ -42,6 +43,7 @@ if (!Number.isSafeInteger(staleGraceMs) || staleGraceMs < 0 || staleGraceMs > 30
   throw new Error("STRATUM_STALE_GRACE_MS must be an integer from 0 to 30000");
 }
 const vardiff = vardiffConfigFromEnv(process.env);
+const version = xeldashVersion();
 const ipGuardConfig = ipGuardConfigFromEnv(process.env);
 // Connections Docker forwards from the host (Docker Desktop, or the machine itself) arrive from
 // the network's gateway address, whoever really sent them. All of them share that one address,
@@ -436,6 +438,7 @@ function newSession(socket, ip, onAuthorized = () => {}) {
     loginKey: (agent) => loginKeys.keyFor(ip, agent, defaultLoginKey()),
     onLoginKey: (agent, publicKey) => loginKeys.remember(ip, agent, publicKey),
     passesWithKey,
+    version,
     requireAddress: isPublic(),
     difficultyAsFloor: isPublic(),
     allowShare: () => {
