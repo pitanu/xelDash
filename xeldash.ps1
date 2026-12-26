@@ -5,6 +5,7 @@
 #   .\xeldash.cmd install    guided setup (creates .env, starts xelDash, opens the dashboard)
 #   .\xeldash.cmd start | stop | restart | status | logs [service] | open | token
 #   .\xeldash.cmd lan on|off|status    let other computers on your network use xelDash
+#   .\xeldash.cmd miner on|off|status|logs   mine on this computer's processor (hooXpu, 1% fee to its author)
 #   .\xeldash.cmd update     get the newest xelDash and restart it
 #   .\xeldash.cmd backup     save a copy of your statistics to the backups folder
 #   .\xeldash.cmd cluster   two Linux servers sharing one address (not on Windows: see docs)
@@ -228,6 +229,51 @@ function Invoke-Lan([string[]]$Rest) {
             else { Say "Other computers on your network can use xelDash at http://$(Get-EnvValue 'XELDASH_CONNECT_HOST'):$(Get-WebPort)" }
         }
         default { Die "Use: xeldash lan on | off | status" }
+    }
+}
+
+# ---------------------------------------------------------------- miner
+
+# Add a profile to COMPOSE_PROFILES in .env, or take it out; the others stay. A line in use is changed before a commented example.
+function Set-Profile([string]$Name, [bool]$On) {
+    $list = @((Get-EnvValue "COMPOSE_PROFILES") -replace "[`"'\s]", "" -split "," | Where-Object { $_ -and $_ -ne $Name })
+    if ($On) { $list += $Name }
+    $value = $list -join ","
+    $lines = [System.IO.File]::ReadAllLines($envPath)
+    if ($lines -match "^COMPOSE_PROFILES=") {
+        $out = foreach ($line in $lines) { if ($line -match "^COMPOSE_PROFILES=") { "COMPOSE_PROFILES=$value" } else { $line } }
+        [System.IO.File]::WriteAllText($envPath, (($out -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
+    } elseif ($On) { Set-EnvValue "COMPOSE_PROFILES" $value }
+}
+
+function Invoke-Miner([string[]]$Rest) {
+    if (-not (Test-Path -LiteralPath $envPath)) { Die "xelDash is not set up yet. Double-click xeldash.cmd first." }
+    $sub = "status"; if ($Rest.Count -gt 0) { $sub = $Rest[0] }
+    switch ($sub) {
+        "on" {
+            $address = Get-EnvValue "XELDASH_MINER_ADDRESS"
+            if (-not $address) { $address = Get-EnvValue "XELIS_DEFAULT_ADDRESS" }
+            if ($address -notmatch "^xel:.") { Die "The miner needs a mainnet wallet address: set XELDASH_MINER_ADDRESS=xel:... in .env, then run this again." }
+            Assert-Docker
+            if (@(cmd /c "docker compose --profile miner config --services 2>nul") -notcontains "miner") { Die "The miner runs on the main xelDash server, not on this one." }
+            if (-not (cmd /c "docker compose ps -q --status running stratum 2>nul")) { Die "xelDash is not running. Start it first: xeldash start" }
+            Say "Starting hooXpu, Foztor's closed-source miner, on this computer's processor. It keeps a 1% fee for its author; xelDash takes none."
+            # Only the miner: Stratum is not restarted, so other rigs keep mining.
+            cmd /c "docker compose --profile miner up -d --no-deps miner 2>&1"
+            if ($LASTEXITCODE -ne 0) { Die "The miner could not start." }
+            Set-Profile "miner" $true
+            Ok "The miner is started, and starts with xelDash from now on. Watch it: xeldash miner logs   Stop it: xeldash miner off"
+        }
+        "off" {
+            Assert-Docker
+            cmd /c "docker compose --profile miner rm -sf miner 2>&1"
+            if ($LASTEXITCODE -ne 0) { Die "The miner could not be stopped." }
+            Set-Profile "miner" $false
+            Ok "The miner is off."
+        }
+        "status" { Assert-Docker; docker compose --profile miner ps -a miner }
+        "logs" { Assert-Docker; docker compose --profile miner logs -f --tail 100 miner }
+        default { Die "Use: xeldash miner on | off | status | logs" }
     }
 }
 
@@ -767,7 +813,7 @@ function Invoke-FrontDoor([string[]]$Rest) {
 }
 
 function Show-Usage {
-    Get-Content -LiteralPath $PSCommandPath -TotalCount 20 | Select-Object -Skip 1 | ForEach-Object { Say ($_ -replace '^# ?', '') }
+    Get-Content -LiteralPath $PSCommandPath -TotalCount 21 | Select-Object -Skip 1 | ForEach-Object { Say ($_ -replace '^# ?', '') }
 }
 
 # ---------------------------------------------------------------- dispatch
@@ -824,6 +870,7 @@ switch ($cmd) {
     }
     "lan" { Invoke-Lan $rest }
     "firewall" { Invoke-Firewall $rest }
+    "miner" { Invoke-Miner $rest }
     "update" { Invoke-Update }
     "finish-update" { Invoke-FinishUpdate $rest }
     "backup" { Invoke-Backup }

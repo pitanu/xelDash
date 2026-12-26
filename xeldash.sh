@@ -5,6 +5,7 @@
 #   ./xeldash.sh install    guided setup (creates .env, starts xelDash, opens the dashboard)
 #   ./xeldash.sh start | stop | restart | status | logs [service] | open | token
 #   ./xeldash.sh lan on|off|status    let other computers on your network use xelDash
+#   ./xeldash.sh miner on|off|status|logs   mine on this computer's processor (hooXpu, 1% fee to its author)
 #   ./xeldash.sh update     get the newest xelDash and restart it
 #   ./xeldash.sh backup     save a copy of your statistics to the backups folder
 #   ./xeldash.sh cluster setup|join CODE|status|off   two Linux servers sharing one address, for redundancy
@@ -166,6 +167,49 @@ cmd_lan() {
         say "Other computers on your network can use xelDash at http://${host:-<this computer>}:$(web_port)"
       fi ;;
     *) die "Use: ./xeldash.sh lan on | off | status" ;;
+  esac
+}
+
+# ---------------------------------------------------------------- miner
+
+# Add a profile to COMPOSE_PROFILES in .env, or take it out; the others stay. A line in use is changed before a commented example.
+set_profile() {
+  local name="$1" state="$2" list="" p tmp
+  for p in $(get_env COMPOSE_PROFILES | tr -d "\"'\r" | tr ',' ' '); do
+    [ "$p" = "$name" ] || list="${list:+$list,}$p"
+  done
+  if [ "$state" = on ]; then list="${list:+$list,}$name"; fi
+  if grep -q '^COMPOSE_PROFILES=' .env; then
+    tmp="$(mktemp)"
+    VAL="$list" awk '/^COMPOSE_PROFILES=/ { print "COMPOSE_PROFILES=" ENVIRON["VAL"]; next } { print }' .env > "$tmp"
+    cat "$tmp" > .env
+    rm -f "$tmp"
+  elif [ "$state" = on ]; then set_env COMPOSE_PROFILES "$list"; fi
+}
+
+cmd_miner() {
+  [ -f .env ] || die "xelDash is not set up yet. Run ./xeldash.sh first."
+  case "${1:-status}" in
+    on)
+      local address; address="$(get_env XELDASH_MINER_ADDRESS)"; address="${address:-$(get_env XELIS_DEFAULT_ADDRESS)}"
+      case "$address" in xel:?*) ;; *) die "The miner needs a mainnet wallet address: set XELDASH_MINER_ADDRESS=xel:... in .env, then run this again." ;; esac
+      case "$(uname -m)" in x86_64|amd64) ;; *) die "The miner (hooXpu) needs a 64-bit Intel or AMD processor." ;; esac
+      check_docker
+      docker compose --profile miner config --services | grep -qx miner || die "The miner runs on the main xelDash server, not on this one."
+      [ -n "$(docker compose ps -q --status running stratum)" ] || die "xelDash is not running. Start it first: ./xeldash.sh start"
+      say "Starting hooXpu, Foztor's closed-source miner, on this computer's processor. It keeps a 1% fee for its author; xelDash takes none."
+      # Only the miner: Stratum is not restarted, so other rigs keep mining.
+      docker compose --profile miner up -d --no-deps miner || die "The miner could not start."
+      set_profile miner on
+      ok "The miner is started, and starts with xelDash from now on. Watch it: ./xeldash.sh miner logs   Stop it: ./xeldash.sh miner off" ;;
+    off)
+      check_docker
+      docker compose --profile miner rm -sf miner || die "The miner could not be stopped."
+      set_profile miner off
+      ok "The miner is off." ;;
+    status) check_docker; docker compose --profile miner ps -a miner ;;
+    logs)   check_docker; docker compose --profile miner logs -f --tail 100 miner ;;
+    *) die "Use: ./xeldash.sh miner on | off | status | logs" ;;
   esac
 }
 
@@ -892,7 +936,7 @@ cmd_frontdoor() {
   esac
 }
 
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; }
 
 rename_old_settings
 case "${1:-}" in
@@ -906,6 +950,7 @@ case "${1:-}" in
   open)     open_url "http://localhost:$(web_port)/" ;;
   token)    t="$(get_env XELDASH_ADMIN_TOKEN)"; [ -n "$t" ] && say "$t" || die "No admin password is set in .env." ;;
   lan)      shift; cmd_lan "$@" ;;
+  miner)    shift; cmd_miner "$@" ;;
   update)   cmd_update ;;
   _finish-update) shift; cmd_finish_update "$@" ;;
   cluster)  shift; cmd_cluster "$@" ;;

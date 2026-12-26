@@ -26,6 +26,31 @@ every miner at the **shared address** the setup printed, not at either server's 
 as above. The shared address always leads to the server that can mine, so a rig needs no second pool entry and no change
 when a server fails or restarts. Rigs reconnect by themselves within seconds.
 
+## Mine on this computer
+
+xelDash can run a CPU miner next to itself, on the computer it is installed on. It is off by default. Turn it on with
+`xeldash miner on` (Linux: `./xeldash.sh miner on`), and off with `miner off`; `miner status` and `miner logs` show how it is doing.
+Turning it on or off leaves Stratum running, so other rigs keep mining. The command adds `miner` to `COMPOSE_PROFILES` in `.env`; you
+can also do that yourself and run `xeldash start` (that restarts Stratum once).
+
+Know before you turn it on:
+
+- It is [hooXpu](https://hooxpu.foztor.net/), Foztor's miner: **closed source, and it keeps a 1% fee for its author**, mined through a
+  pool of the author's choice. xelDash itself takes nothing. It is downloaded from its own release page and checked against a checksum
+  in `docker-compose.yml`, and it needs the internet at every start.
+- It runs in its own container, which can reach Stratum and the internet, but not the database, the nodes' RPC or your files.
+- It uses the whole processor unless you set a number of threads. Other containers go first, but the computer may still feel slow.
+- It needs a 64-bit Intel or AMD processor with AVX2, and mainnet. It does not use a graphics card.
+- If `XELDASH_ALLOWED_NETWORKS` is a list of your own, add Docker's network to it (`172.16.0.0/12`), or Stratum refuses the miner.
+
+| Setting | Default | |
+|---|---|---|
+| `XELDASH_MINER_ADDRESS` | empty | The address it mines to; empty means `XELIS_DEFAULT_ADDRESS`. An address set only in the dashboard is not seen here |
+| `XELDASH_MINER_WORKER` | `xeldash-cpu` | Its name on the dashboard |
+| `XELDASH_MINER_THREADS` | empty | Threads; empty lets the miner choose, usually all of them |
+
+After changing one, run `xeldash miner on` again.
+
 ## Example: Rigel
 
 ```sh

@@ -7,6 +7,12 @@ breaking changes; they are marked **Breaking**.
 
 ## [Unreleased]
 
+### Mining
+
+- Optional CPU miner on the computer xelDash runs on: `xeldash miner on` (or `miner` in `COMPOSE_PROFILES`) runs Foztor's hooXpu in its
+  own container, pointed at this Stratum. Off by default; closed source, with a 1% fee to its author
+  ([Connecting miners](docs/MINERS.md#mine-on-this-computer)).
+
 ## [0.9.2] - 2026-12-17
 
 Foztor's hooXpu miner works with xelDash (before, every share it sent was rejected), a ban says why, and more connection
