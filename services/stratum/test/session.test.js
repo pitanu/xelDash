@@ -92,7 +92,7 @@ test("a login gets true, then the extranonce, difficulty and the first job", asy
 
 test("xeldash.info: once per connection, after the login's reply and before the first work", async () => {
   const h = harness({ version: "1.2.3" });
-  await subscribe(h);
+  await subscribe(h, ["hooXpu/2.3.9", ["xel/v3"]]);
   assert.deepEqual(h.methods(), [], "not before the login");
   await authorize(h);
   assert.deepEqual(h.methods(), ["xeldash.info", "mining.set_extranonce", "mining.set_difficulty", "mining.notify"]);
@@ -106,8 +106,19 @@ test("xeldash.info: once per connection, after the login's reply and before the 
   h.session.close();
   const refused = harness({ version: "1.2.3" });
   refused.state.canMine = "the node is syncing";
-  await login(refused);
+  await subscribe(refused, ["hooXpu/2.3.9", ["xel/v3"]]);
+  await authorize(refused);
   assert.deepEqual(refused.methods(), [], "not after a refused login");
+});
+
+test("xeldash.info is not sent to miners that do not know it", async () => {
+  for (const agent of ["rigel/1.23.0", "sniff", "", "my-hooXpu/1"]) {
+    const h = harness({ version: "1.2.3" });
+    await subscribe(h, [agent, ["xel/v3"]]);
+    await authorize(h);
+    assert.deepEqual(h.methods(), ["mining.set_extranonce", "mining.set_difficulty", "mining.notify"], agent);
+    h.session.close();
+  }
 });
 
 test("the version told to miners: the released images' version, else this package's", () => {

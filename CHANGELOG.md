@@ -9,8 +9,8 @@ breaking changes; they are marked **Breaking**.
 
 ### Mining
 
-- Stratum tells each miner that it is xelDash, and its version, with one `xeldash.info` notification after the first login. For miners
-  that treat solo mining on your own server differently (agreed with hooXpu's author); others should ignore it.
+- Stratum tells hooXpu (2.3.9 or newer) that it is xelDash, and its version, with one `xeldash.info` notification after the first
+  login, as agreed with its author. Other miners do not get it.
 
 ## [0.9.2] - 2026-12-17
 

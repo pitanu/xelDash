@@ -14,6 +14,9 @@ import { DaemonRpcError } from "./daemon-client.js";
 import { reissueJob } from "./job-provider.js";
 import { DEFAULT_VARDIFF, Vardiff } from "./vardiff.js";
 
+/** Miners that get the xeldash.info notification: hooXpu (from 2.3.9, which names itself) and our test miner. Others may not expect it: Rigel 1.23.0 logs an error. */
+const KNOWS_XELDASH_INFO = /^(hooXpu\/|xeldash-devnet-miner)/i;
+
 const MAX_WORKER_NAME = 128;
 // What a XELIS address can look like (bech32 after xel: or xet:); the node decides whether it is valid. The same as the API's.
 export const ADDRESS_SHAPE = /^xe[lt]:[a-z0-9]{10,120}$/i;
@@ -113,7 +116,7 @@ export class StratumSession {
     this.onLoginKey = onLoginKey;
     // Whether a share passes with another public key: for a miner that kept the key from the login reply (see checkLoginKey).
     this.passesWithKey = passesWithKey;
-    // The xelDash version for the xeldash.info notification; null once it is sent (or when there is none to send).
+    // The xelDash version for the xeldash.info notification; null once it is sent.
     this.infoVersion = version;
     /** The key the login reply carried. @type {string | null} */
     this.loginReplyKey = null;
@@ -392,7 +395,7 @@ export class StratumSession {
     this.trackJob(job, true);
     this.onAuthorized();
     this.send(response(request.id, true));
-    if (this.infoVersion !== null) {
+    if (this.infoVersion !== null && KNOWS_XELDASH_INFO.test(this.agent)) {
       this.send(xeldashInfo(this.infoVersion));
       this.infoVersion = null;
     }

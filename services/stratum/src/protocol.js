@@ -61,7 +61,7 @@ export function notification(method, params) {
 }
 
 /**
- * Tells a miner that this is xelDash, once per connection after its first login. hooXpu lowers its fee when it gets this and the work
+ * Tells hooXpu that this is xelDash, once per connection after its first login. It lowers its fee when it gets this and the work
  * pays the miner's own address, which it checks itself; the label proves nothing. Agreed with its author: no "id", params an object.
  * @param {string} version
  */
