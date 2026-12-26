@@ -65,6 +65,11 @@ test("TLS is off unless enabled; files that are not a certificate stop Stratum a
   await rm(dir, { recursive: true, force: true });
 });
 
+/** Waits for a change that a busy computer may show late; the assertion after it says what is wrong if it never comes. @param {() => boolean} done */
+async function until(done) {
+  for (let i = 0; i < 500 && !done(); i++) await new Promise((r) => setTimeout(r, 10));
+}
+
 test("the default mining address follows the saved file, else the fallback", async () => {
   const dir = await mkdtemp(join(tmpdir(), "addr-"));
   const file = join(dir, "mining-address.json");
@@ -73,9 +78,10 @@ test("the default mining address follows the saved file, else the fallback", asy
   await w.ready;
   assert.equal(w.get(), "xet:fallback", "no file yet");
   await writeFile(file, JSON.stringify({ address: "xet:saved" }));
-  await new Promise((r) => setTimeout(r, 120));
+  await until(() => w.get() === "xet:saved");
   assert.equal(w.get(), "xet:saved");
   await writeFile(file, "{not json");
+  await until(() => w.get() === "xet:fallback");
   await new Promise((r) => setTimeout(r, 120));
   assert.equal(w.get(), "xet:fallback", "an unreadable file falls back");
   assert.equal(warnings.length, 1, "and warns once, not every time");
@@ -93,13 +99,13 @@ test("a standby follows its main server's public mode, keeps it on a damaged fil
   await w.ready;
   assert.equal(w.publicMode(), false, "never told");
   await writeFile(file, JSON.stringify({ address: "", publicMode: true }));
-  await new Promise((r) => setTimeout(r, 120));
+  await until(() => w.publicMode());
   assert.equal(w.publicMode(), true);
   await writeFile(file, "{not json");
   await new Promise((r) => setTimeout(r, 120));
   assert.equal(w.publicMode(), true, "fail closed: a file that cannot be read keeps public mode");
   await rm(file);
-  await new Promise((r) => setTimeout(r, 120));
+  await until(() => !w.publicMode());
   assert.equal(w.publicMode(), false, "no file: never told");
   await writeFile(file, JSON.stringify({ address: "xet:main" }));
   await new Promise((r) => setTimeout(r, 120));

@@ -14,7 +14,7 @@ official `xelis_miner` over getwork.
 
 After a connection's first login xelDash sends hooXpu (a miner that subscribes as `hooXpu/...`, from 2.3.9) one message of its own, a
 notification with no `id`:
-`{"jsonrpc":"2.0","method":"xeldash.info","params":{"protocol":1,"name":"xelDash","version":"0.9.2","solo":true,"pool_fee":0}}`. It
+`{"jsonrpc":"2.0","method":"xeldash.info","params":{"protocol":1,"name":"xelDash","version":"0.10.0","solo":true,"pool_fee":0}}`. It
 lets a miner recognise xelDash. It is a label, not proof: anyone can send it, so a miner that acts on it must also check that the work
 pays its own address. Other miners do not get it: Rigel 1.23.0 keeps mining but logs an error.
 

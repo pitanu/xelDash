@@ -7,6 +7,12 @@ breaking changes; they are marked **Breaking**.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
+Foztor's hooXpu miner keeps a lower fee when it solo mines through xelDash, and xelDash can run it for you on the computer it is
+installed on. Nothing changes unless you use hooXpu; the new settings are optional and there is no database migration, so going back
+to 0.9.2 still works (turn the CPU miner off first).
+
 ### Mining
 
 - hooXpu 2.3.9 or newer keeps a 0.25% fee instead of 1% when it solo mines XELIS through xelDash, on a processor or an NVIDIA card.
@@ -15,6 +21,11 @@ breaking changes; they are marked **Breaking**.
 - Optional CPU miner on the computer xelDash runs on: `xeldash miner on` (or `miner` in `COMPOSE_PROFILES`) runs Foztor's hooXpu in its
   own container, pointed at this Stratum. Off by default; closed source, with a 0.25% fee to its author
   ([Connecting miners](docs/MINERS.md#mine-on-this-computer)).
+
+### Docs
+
+- Connecting miners: the fee, settings and tests of hooXpu 2.3.9, and that 2.1.1 or newer works with any xelDash version (2.0.3 needs
+  0.9.2 or newer).
 
 ## [0.9.2] - 2026-12-17
 

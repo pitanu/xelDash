@@ -69,8 +69,8 @@ retargeting; a good value gives one share every few seconds.
 | Miner | Protocol | Status |
 |-------|----------|--------|
 | Rigel 1.23.0 | Stratum | Tested on mainnet with a GPU; also reported working by a community tester |
-| hooXpu 2.0.3 | Stratum | Tested on mainnet with a GPU (RTX 3060 Ti, in Docker on Windows): 12 shares accepted, none rejected. Needs xelDash 0.9.2 or newer; see below |
-| hooXpu 2.3.9 | Stratum | Tested on mainnet with a processor (Ryzen 9 7900X, in Docker on Windows), with the 0.25% fee; its GPU mining was not tested in this version |
+| hooXpu 2.1.1 | Stratum | Tested on mainnet with a GPU (RTX 3060 Ti, in Docker on Windows): 17 shares accepted, none rejected. 2.0.3 needs xelDash 0.9.2 or newer; see below |
+| hooXpu 2.3.9 | Stratum | Tested on mainnet with a processor (Ryzen 9 7900X, in Docker on Windows), with the 0.25% fee: over 100 shares accepted, none rejected. On a GPU it also takes the 0.25% fee, but no share was seen in a two-minute try on a card busy with another miner |
 | `xelis_miner` 1.21.3 | Getwork | Tested on devnet |
 | xelDash test miner (a development tool, not for mining) | Stratum, TLS | Tested on devnet |
 | SRBMiner-MULTI | Stratum | **Reported working** by a community tester on Linux; on the maintainer's Windows tries (3.0.6, 3.7.1) no shares were seen; see below |
@@ -96,9 +96,9 @@ algorithm list; xelDash accepts both since this version (before it, SRBMiner cou
 
 Foztor's miner ([hooxpu.foztor.net](https://hooxpu.foztor.net/)) mines XELIS on NVIDIA GPUs from Pascal on and on
 x64 processors with AVX2, alone or dual-mined with another coin. It runs on Linux, HiveOS, or Windows through WSL2 (there is no
-Windows program). **It needs xelDash 0.9.2 or newer**: it takes the miner's public key from the login reply rather than from the
-message that follows the login, and before 0.9.2 that reply held zeros, so every share was rejected as below the difficulty. Mine
-XELIS on the GPU alone with:
+Windows program). Use **2.3.9 or newer** for the lower fee below; 2.1.1 or newer works with any xelDash version. 2.0.3 needs xelDash 0.9.2 or
+newer: it took the miner's public key from the login reply rather than from the message that follows the login, and before 0.9.2 that
+reply held zeros, so every share was rejected as below the difficulty. Mine XELIS on the GPU alone with:
 
 ```
 ./hooXpu --xel --disable-cpu -o stratum+tcp://HOST:3333 -u YOUR_ADDRESS.rig1 -p x
@@ -113,7 +113,7 @@ Ti, as Rigel does on the same card. In Docker Desktop on the same Windows comput
 and the port is the one xelDash publishes.
 
 **Its fee is 0.25% on xelDash** instead of the usual 1%, by agreement with Foztor, and it goes to Foztor, not to xelDash. It needs
-hooXpu 2.3.9 or newer, a xelDash newer than 0.9.2, and your own full address in `-u`: the miner checks that the server says it is
+hooXpu 2.3.9 or newer, xelDash 0.10.0 or newer, and your own full address in `-u`: the miner checks that the server says it is
 xelDash and that the work pays that address, and otherwise keeps 1%. There is nothing to turn on. Its log says which one you have:
 
 ```
