@@ -116,6 +116,9 @@ function handle(message) {
       console.info(`job ${jobId.slice(0, 8)} ${algorithm} clean=${clean}`);
       break;
     }
+    case "xeldash.info":
+      console.info(`server ${message.params.name} ${message.params.version}`);
+      break;
     case "mining.ping":
       socket.write(`${JSON.stringify({ jsonrpc: "2.0", id: message.id, method: "mining.pong", params: [] })}\n`);
       break;

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { DaemonRpcError } from "../src/daemon-client.js";
 import { STRATUM_ERRORS } from "../src/protocol.js";
 import { StratumSession } from "../src/session.js";
+import { xeldashVersion } from "../src/version.js";
 
 const ADDRESS = `xet:${"a".repeat(40)}`;
 const PUBLIC_KEY = "ab".repeat(32);
@@ -87,6 +88,43 @@ test("a login gets true, then the extranonce, difficulty and the first job", asy
   assert.equal(h.events.authorized, 1);
   assert.equal(h.events.jobRequests[0].address, ADDRESS);
   h.session.close();
+});
+
+test("xeldash.info: once per connection, after the login's reply and before the first work", async () => {
+  const h = harness({ version: "1.2.3" });
+  await subscribe(h, ["hooXpu/2.3.9", ["xel/v3"]]);
+  assert.deepEqual(h.methods(), [], "not before the login");
+  await authorize(h);
+  assert.deepEqual(h.methods(), ["xeldash.info", "mining.set_extranonce", "mining.set_difficulty", "mining.notify"]);
+  const at = h.written.findIndex((m) => m.method === "xeldash.info");
+  assert.equal(h.written[at - 1].id, 2, "right after the reply");
+  assert.deepEqual(h.written[at], { jsonrpc: "2.0", method: "xeldash.info", params: { protocol: 1, name: "xelDash", version: "1.2.3", solo: true, pool_fee: 0 } });
+  await authorize(h, [ADDRESS, "rig2", ""], 3);
+  h.session.jobs.clear();
+  await authorize(h, [ADDRESS, "rig3", ""], 4);
+  assert.equal(h.methods().filter((m) => m === "xeldash.info").length, 1, "not again for more workers");
+  h.session.close();
+  const refused = harness({ version: "1.2.3" });
+  refused.state.canMine = "the node is syncing";
+  await subscribe(refused, ["hooXpu/2.3.9", ["xel/v3"]]);
+  await authorize(refused);
+  assert.deepEqual(refused.methods(), [], "not after a refused login");
+});
+
+test("xeldash.info is not sent to miners that do not know it", async () => {
+  for (const agent of ["rigel/1.23.0", "sniff", "", "my-hooXpu/1"]) {
+    const h = harness({ version: "1.2.3" });
+    await subscribe(h, [agent, ["xel/v3"]]);
+    await authorize(h);
+    assert.deepEqual(h.methods(), ["mining.set_extranonce", "mining.set_difficulty", "mining.notify"], agent);
+    h.session.close();
+  }
+});
+
+test("the version told to miners: the released images' version, else this package's", () => {
+  assert.equal(xeldashVersion({ XELDASH_VERSION: "0.9.3" }), "0.9.3");
+  assert.equal(xeldashVersion({ XELDASH_VERSION: "v1.0.0-rc.1" }), "1.0.0-rc.1");
+  for (const local of ["local", "mainnet-local", "", undefined]) assert.match(xeldashVersion({ XELDASH_VERSION: local }), /^\d+\.\d+\.\d+/);
 });
 
 test("login styles: [address, worker, password], address.worker, options in the password slot, and the default address", async () => {

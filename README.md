@@ -84,6 +84,10 @@ holds no funds, ever.
 
 - **Stratum and getwork.** Stratum (`xel/v3`) for GPU and CPU miners such as Rigel, optional
   Stratum over TLS, and getwork for the official `xelis_miner`.
+- **A lower miner fee.** Foztor's hooXpu (2.3.9 or newer) keeps 0.25% instead of 1% when it solo mines through xelDash
+  ([details](docs/MINERS.md#hooxpu)). xelDash itself takes nothing.
+- **Optional CPU miner.** `xeldash miner on` runs hooXpu on the computer xelDash is on
+  ([details](docs/MINERS.md#mine-on-this-computer)). Off by default.
 - **Every share is validated** with the official XELIS Hash V3 code, so the numbers you see
   are real.
 - **Difficulty that fits each rig.** Automatic per-connection tuning, or a fixed value from
@@ -265,7 +269,7 @@ users. [Connecting miners](docs/MINERS.md) has the settings for each kind of min
 
 ## Status
 
-xelDash 0.9.2 is an early release; what each version added is in the [changelog](CHANGELOG.md). It has been run on XELIS mainnet with two nodes, failover, rolling and scheduled
+xelDash 0.10.0 is an early release; what each version added is in the [changelog](CHANGELOG.md). It has been run on XELIS mainnet with two nodes, failover, rolling and scheduled
 upgrades, and a GPU mining through it, and it has an automated test suite (`npm test`, run in CI). Some of it has only been
 tried on one Windows PC. The [community testing list](docs/COMMUNITY-TESTING.md) says what is still unverified and how to help: a
 result from your own hardware or miner, good or bad, is a real contribution (the
@@ -273,7 +277,7 @@ result from your own hardware or miner, good or bad, is a real contribution (the
 
 **Known limits**
 
-- **Miners.** Rigel 1.23.0 and hooXpu 2.0.3 (from xelDash 0.9.2) are tested on mainnet with a GPU, and the official `xelis_miner` (getwork) on a devnet. A community tester on
+- **Miners.** Rigel 1.23.0 and hooXpu 2.1.1 are tested on mainnet with a GPU, hooXpu 2.3.9 on mainnet with a processor, and the official `xelis_miner` (getwork) on a devnet. A community tester on
   Linux reports SRBMiner, Rigel, OneZeroMiner and ForgeMiner working (see [Connecting miners](docs/MINERS.md)). BzMiner, lolMiner and
   others follow the same Stratum protocol and should work, but nobody has tried them yet: reports are welcome.
 - **Systems.** The Windows installer has been run end to end. The Linux and macOS launcher's setup step has been run only in a
