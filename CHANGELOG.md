@@ -7,7 +7,7 @@ breaking changes; they are marked **Breaking**.
 
 ## [Unreleased]
 
-## [0.10.0] - 2026-12-26
+## [0.10.0] - 2026-12-27
 
 Foztor's hooXpu miner keeps a lower fee when it solo mines through xelDash, and xelDash can run it for you on the computer it is
 installed on. Nothing changes unless you use hooXpu; the new settings are optional and there is no database migration, so going back
