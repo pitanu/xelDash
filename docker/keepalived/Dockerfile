@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 # keepalived (VRRP) holds the cluster's shared address on whichever server can mine; curl is for the health check.
 RUN apk add --no-cache keepalived curl iproute2
 COPY entrypoint.sh check.sh notify.sh /usr/local/bin/
