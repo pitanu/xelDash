@@ -93,7 +93,13 @@ before(async () => {
   envFile = join(work, "env");
   previous = (process.env.XELDASH_UPGRADE_FROM ?? "").replace(/^v/, "");
   if (!previous) {
-    const releases = await (await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, { headers: { accept: "application/vnd.github+json" } })).json();
+    // Logged in when CI gives a token: GitHub allows a shared runner only 60 anonymous API requests an hour, and when they run out
+    // it answers with an error object instead of the list (the weekly run of 2026-12-14 failed so).
+    const token = process.env.GITHUB_TOKEN;
+    const response = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`,
+      { headers: { accept: "application/vnd.github+json", ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+    const releases = await response.json();
+    assert.ok(Array.isArray(releases), `GitHub did not list the releases (HTTP ${response.status}): ${JSON.stringify(releases).slice(0, 200)}`);
     previous = String(releases.find((r) => !r.draft && !r.prerelease)?.tag_name ?? "").replace(/^v/, "");
   }
   assert.match(previous, /^\d+\.\d+\.\d+$/, "a previous release to start from");
